@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Precios – Dr. Despontin</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:#EEF4FB;color:#1F2937;padding-bottom:40px}
+.hd{background:linear-gradient(135deg,#1F4E79,#2E75B6);color:#fff;padding:14px 18px 12px;box-shadow:0 2px 12px rgba(0,0,0,.2)}
+.hd h1{font-size:17px;font-weight:700}.hd p{font-size:11px;opacity:.75;margin-top:2px}
+.wrap{max-width:900px;margin:0 auto;padding:14px 12px 0}
+.dol{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.chip{flex:1 1 140px;background:#fff;border:1.5px solid #2E75B6;border-radius:10px;padding:9px 12px}
+.chip span{display:block;font-size:11px;color:#6B7280;font-weight:500}
+.chip strong{font-size:18px;color:#1F4E79;font-weight:700}
+.nota{font-size:12px;color:#374151;background:#E6F4EC;border-radius:8px;padding:8px 12px;margin-bottom:10px}
+.busca{width:100%;padding:11px 14px;border:1.5px solid #D1D5DB;border-radius:10px;font-family:inherit;font-size:14px;margin-bottom:10px;background:#fff}
+.lista{background:#fff;border-radius:12px;border:1px solid #E5E7EB;box-shadow:0 2px 10px rgba(31,78,121,.09);overflow:hidden}
+.fila{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:11px 16px;border-bottom:1px solid #EEF1F5}
+.fila:last-child{border-bottom:none}
+.fila:nth-child(even){background:#F8FAFD}
+.nom{font-size:13px;font-weight:600;color:#1F4E79;}
+.sub{display:block;font-size:11px;font-weight:500;color:#C0392B;margin-top:2px;text-transform:none}
+.pre{font-size:14px;font-weight:700;color:#1F2937;white-space:nowrap;text-align:right}
+.pre small{display:block;font-size:10px;font-weight:500;color:#6B7280}
+.gh{font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#fff;background:#2E75B6;padding:8px 16px}
+.fila.med{flex-direction:column;align-items:stretch;gap:8px}
+.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tres div{background:#F3F7FC;border-radius:8px;padding:6px 8px;text-align:center}
+.tres small{display:block;font-size:9px;font-weight:600;color:#6B7280;text-transform:uppercase;letter-spacing:.3px}
+.tres b{font-size:13px;color:#1F2937;white-space:nowrap}
+.est{font-size:12px;color:#6B7280;padding:20px;text-align:center}
+.act{font-size:10px;color:#9CA3AF;text-align:center;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="hd"><h1>Precios</h1><p>Precio "desde" por procedimiento</p></div>
+<div class="wrap">
+  <div class="dol" id="dol"></div>
+  <div class="nota" id="nota" style="display:none"></div>
+  <input class="busca" id="q" type="search" placeholder="Buscar procedimiento…">
+  <div class="lista" id="lista"><div class="est">Cargando precios…</div></div>
+  <div class="act" id="act"></div>
+</div>
+<script>
+var CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTeSpyA_thbQqteXHCPVZ26PLq1V8E6mQG_6vE57_L3uqFRS_hlUpGJSzbF95ldiQ/pub?gid=1932646023&single=true&output=csv";
+var filas = [], med = [];
+var EXCLUIR = /retoque|reintervenc/i;
+var GRUPOS = [
+ ["Mamas", [/^cambio de 1/,/^cambio de protesis/,/^implante mamario/,/^protesis y ptosis/,/^ptosis/,/^reduccion/,/^ginecomastia/]],
+ ["Cara", [/^rinoplastia$/,/^rinoplastia secundaria/,/^blefaroplastia/,/^lifting$/,/^lifting cara/,/^minilifting/,/^otoplastia/,/^mentoplastia/,/^bichectomia/]],
+ ["Contorno", [/^lipo hasta/,/^lipoaspiracion/,/^lipo 3 zonas/,/^inyeccion de grasa/,/^abdominoplastia/,/^abdomino y lipo/,/^abd \+ lipo/,/^cirugia intima/]],
+ ["Cirugía menor", [/lesion|cicatriz/,/^lunar x 1/,/^lunar x2/,/^lunar de 3/,/^reconstruccion lobulo$/,/^reconstruccion lobulo x 2/,/lunar|lobulo/]]
+];
+var ORDEN_MED = [/botox 1\/2/,/botox 1 ampolla/,/botox por zona/,/hialuronico 1/,/hialuronico 2/,/hialuronico 3/,/hialuronico 4/,/rinomodelacion/,/labios/];
+function norm(n){ return String(n).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[().*]/g," ").replace(/\s+/g," ").trim(); }
+function ubicar(n){
+  var k=norm(n);
+  for(var g=0;g<GRUPOS.length;g++){ for(var i=0;i<GRUPOS[g][1].length;i++){ if(GRUPOS[g][1][i].test(k)) return [g,i]; } }
+  return [GRUPOS.length,0];
+}
+function ordMed(n){ var k=norm(n); for(var i=0;i<ORDEN_MED.length;i++){ if(ORDEN_MED[i].test(k)) return i; } return 99; }
+
+var ACENTOS=[[/\bac\.? /gi,"ácido "],[/hialuronico/gi,"hialurónico"],[/rinomodelacion/gi,"rinomodelación"],[/protesis/gi,"prótesis"],[/reduccion/gi,"reducción"],[/inyeccion/gi,"inyección"],[/bichectomia/gi,"bichectomía"],[/lobulo/gi,"lóbulo"],[/reconstruccion/gi,"reconstrucción"],[/lesion/gi,"lesión"],[/intima/gi,"íntima"],[/gluteos/gi,"glúteos"],[/\bmas\b/gi,"más"],[/internacion/gi,"internación"],[/cirugia/gi,"cirugía"],[/dolar/gi,"dólar"],[/cotizacion/gi,"cotización"]];
+function bonito(s){
+  s=String(s).toLowerCase().replace(/\*+/g,"").replace(/\.\s*$/,"").replace(/\s+/g," ").trim();
+  ACENTOS.forEach(function(a){ s=s.replace(a[0],a[1]); });
+  return s.charAt(0).toUpperCase()+s.slice(1);
+}
+
+function parseCSV(t){
+  var r=[],row=[],c="",q=false,i,ch;
+  for(i=0;i<t.length;i++){
+    ch=t[i];
+    if(q){
+      if(ch==='"'){ if(t[i+1]==='"'){c+='"';i++;} else q=false; }
+      else c+=ch;
+    } else {
+      if(ch==='"') q=true;
+      else if(ch===','){row.push(c);c="";}
+      else if(ch==='\n'||ch==='\r'){
+        if(ch==='\r'&&t[i+1]==='\n') i++;
+        row.push(c);c="";r.push(row);row=[];
+      } else c+=ch;
+    }
+  }
+  if(c!==""||row.length){row.push(c);r.push(row);}
+  return r;
+}
+function num(s){
+  if(s==null) return NaN;
+  s=String(s).replace(/[$\s]/g,"");
+  if(s==="") return NaN;
+  if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s=s.replace(/\./g,"").replace(",",".");
+  else s=s.replace(",",".");
+  return parseFloat(s);
+}
+function fmt(n){ return "$ "+Math.round(n).toLocaleString("es-AR"); }
+function esc(s){ return String(s).replace(/[&<>"]/g,function(m){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m];}); }
+
+function pintar(){
+  var f=norm(document.getElementById("q").value);
+  var h="",n=0,i;
+  var nombres=GRUPOS.map(function(g){return g[0];}).concat(["Otros"]);
+  for(i=0;i<nombres.length;i++){
+    var it=filas.filter(function(x){return x.g===i && (!f||norm(x.nombre).indexOf(f)>=0);});
+    if(!it.length) continue;
+    h+='<div class="gh">'+esc(nombres[i])+'</div>';
+    it.forEach(function(x){
+      n++;
+      h+='<div class="fila"><div class="nom">'+esc(bonito(x.nombre))+
+         (x.extra?'<span class="sub">'+esc(bonito(x.extra))+'</span>':'')+
+         '</div><div class="pre"><small>desde</small>'+fmt(x.desde)+'</div></div>';
+    });
+  }
+  var m=med.filter(function(x){return !f||norm(x.nombre).indexOf(f)>=0;});
+  if(m.length){
+    h+='<div class="gh">Medicina estética</div>';
+    m.forEach(function(x){
+      n++;
+      h+='<div class="fila med"><div class="nom">'+esc(bonito(x.nombre))+
+         (x.desc?'<span class="sub">'+esc(x.desc)+' de descuento por cantidad</span>':'')+'</div>'+
+         '<div class="tres">'+
+         '<div><small>Contado</small><b>'+fmt(x.contado)+'</b></div>'+
+         '<div><small>Tarjeta</small><b>'+fmt(x.tarjeta)+'</b></div>'+
+         '<div><small>3 cuotas de</small><b>'+fmt(x.cuota)+'</b></div></div></div>';
+    });
+  }
+  document.getElementById("lista").innerHTML = n?h:'<div class="est">No hay resultados con ese nombre.</div>';
+}
+
+function cargar(){
+  fetch(CSV_URL+"&t="+Date.now()).then(function(r){return r.text();}).then(function(t){
+    var rows=parseCSV(t), dol="", nota="", modo="cir";
+    filas=[]; med=[];
+    rows.slice(1).forEach(function(r){
+      var nombre=(r[0]||"").trim(), v=num(r[1]);
+      if(!nombre) return;
+      if(/^medicina est/i.test(nombre)){ modo="med"; return; }
+      if(/d[oó]lar/i.test(nombre)){
+        if(!isNaN(v)) dol+='<div class="chip"><span>'+esc(nombre)+'</span><strong>$ '+v.toLocaleString("es-AR")+'</strong></div>';
+        return;
+      }
+      if(modo==="med"){
+        var tj=num(r[4]), cu=num(r[5]);
+        if(!isNaN(v)&&!isNaN(tj)&&!isNaN(cu)&&!/rinolips/i.test(nombre)) med.push({nombre:nombre,contado:v,tarjeta:tj,cuota:cu,desc:(r[3]||"").trim()});
+        return;
+      }
+      if(isNaN(v)){ if(/prot/i.test(nombre)) nota=nombre; return; }
+      if(v<=0||EXCLUIR.test(nombre)) return;
+      var u=ubicar(nombre);
+      var ex=(r[3]||"").trim();
+      if(!ex && /^cambio de 1/.test(norm(nombre))) ex="más una prótesis (precio a confirmar)";
+      filas.push({nombre:nombre,g:u[0],o:u[1],desde:v,extra:ex});
+    });
+    filas.sort(function(a,b){return a.g-b.g||a.o-b.o;});
+    med.sort(function(a,b){return ordMed(a.nombre)-ordMed(b.nombre);});
+    document.getElementById("dol").innerHTML=dol;
+    var nb=document.getElementById("nota");
+    if(nota){nb.textContent=bonito(nota).replace(/^Prot mama/i,"Prótesis mamaria");nb.style.display="block";} else nb.style.display="none";
+    pintar();
+    document.getElementById("act").textContent="Actualizado "+new Date().toLocaleString("es-AR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  }).catch(function(){
+    document.getElementById("lista").innerHTML='<div class="est">No se pudieron cargar los precios. Probá recargar la página.</div>';
+  });
+}
+document.getElementById("q").addEventListener("input",pintar);
+cargar();
+</script>
+</body>
+</html>
