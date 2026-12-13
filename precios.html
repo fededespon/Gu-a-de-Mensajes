@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Precios – Dr. Despontin</title>
+<title>Lista de Precios Base</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap');
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'DM Sans',sans-serif;background:#EEF4FB;color:#1F2937;padding-bottom:40px}
 .hd{background:linear-gradient(135deg,#1F4E79,#2E75B6);color:#fff;padding:14px 18px 12px;box-shadow:0 2px 12px rgba(0,0,0,.2)}
-.hd h1{font-size:17px;font-weight:700}.hd p{font-size:11px;opacity:.75;margin-top:2px}
+.hd h1{font-size:26px;font-weight:700}.hd p{font-size:11px;opacity:.75;margin-top:2px}
 .wrap{max-width:900px;margin:0 auto;padding:14px 12px 0}
 .dol{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .chip{flex:1 1 140px;background:#fff;border:1.5px solid #2E75B6;border-radius:10px;padding:9px 12px}
@@ -36,7 +36,7 @@ body{font-family:'DM Sans',sans-serif;background:#EEF4FB;color:#1F2937;padding-b
 </style>
 </head>
 <body>
-<div class="hd"><h1>Precios</h1><p>Precio "desde" por procedimiento</p></div>
+<div class="hd"><h1>Lista de Precios Base</h1><p>Precio "desde" por procedimiento</p></div>
 <div class="wrap">
   <div class="dol" id="dol"></div>
   <div class="nota" id="nota" style="display:none"></div>
@@ -45,7 +45,7 @@ body{font-family:'DM Sans',sans-serif;background:#EEF4FB;color:#1F2937;padding-b
   <div class="act" id="act"></div>
 </div>
 <script>
-var CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTeSpyA_thbQqteXHCPVZ26PLq1V8E6mQG_6vE57_L3uqFRS_hlUpGJSzbF95ldiQ/pub?gid=1932646023&single=true&output=csv";
+var CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTWn6UmMvH8Ij-WpJ7pJ-4NlTNVSxky2q1Mj74QG0ehiyW-mqmUdGhNHLyrIBE9dMvtyK3aFCq0x4r0/pub?gid=32393439&single=true&output=csv";
 var filas = [], med = [];
 var EXCLUIR = /retoque|reintervenc/i;
 var GRUPOS = [
