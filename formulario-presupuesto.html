@@ -723,7 +723,7 @@
   window.addEventListener('beforeprint', function(){ var n=parseInt(document.getElementById('inp-numero').value); if(!isNaN(n)) guardarNumero(n); });
   (function(){ var u=ultimoNumero(); var el=document.getElementById('inp-numero'); if(u>0 && !el.value) el.value=u+1; })();
 
-  // Datos que llegan desde Notion por la dirección (?n=&pac=&proc=&base=&tr=&mx=&prot=&tprot=)
+  // Datos que llegan desde Notion por la dirección (?n=&pac=&dni=&proc=&base=&tr=&mx=&prot=&tprot=)
   (function(){
     var q; try{ q = new URLSearchParams(window.location.search); }catch(e){ return; }
     var g = function(k){ var v=q.get(k); return v===null?'':v.trim(); };
@@ -731,6 +731,7 @@
     var num = function(v){ v=v.replace(/[^0-9.,-]/g,''); if(/^-?\d+(\.\d+)?$/.test(v)) return v; return v.replace(/\./g,'').replace(',','.'); };
     set('inp-numero', g('n'));
     set('inp-paciente', g('pac'));
+    set('inp-dni', g('dni').replace(/[^0-9]/g,''));
     set('inp-procedimiento', g('proc'));
     if(g('base')!==''){ set('inp-precio', num(g('base'))); }
     if(g('prot')!==''){ set('inp-protesis', num(g('prot'))); document.getElementById('currency-protesis').value='USD'; }
