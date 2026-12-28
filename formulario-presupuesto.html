@@ -483,9 +483,14 @@
   <div class="ctrl-group" style="flex:0 1 95px;min-width:95px;">
     <label>Validez</label>
     <select id="inp-meses" onchange="recalcular()">
-      <option value="1">1 Mes</option>
-      <option value="2">2 Meses</option>
-      <option value="3">3 Meses</option>
+      <option value="15d">15 días</option>
+      <option value="30d" selected>30 días</option>
+      <option value="45d">45 días</option>
+      <option value="2">2 meses</option>
+      <option value="3">3 meses</option>
+      <option value="4">4 meses</option>
+      <option value="5">5 meses</option>
+      <option value="6">6 meses</option>
     </select>
   </div>
   <button class="btn-print" onclick="nuevoPresupuesto()" style="margin-right:8px;">Nuevo presupuesto</button>
@@ -660,7 +665,7 @@
     const precioProtesis = parseMoney(document.getElementById('inp-protesis').value) || 0;
     const currProtesis = document.getElementById('currency-protesis').value;
     
-    const meses = parseInt(document.getElementById('inp-meses').value) || 1;
+    const mesesVal = document.getElementById('inp-meses').value || '30d';
 
     document.getElementById('out-paciente').textContent = paciente || '—';
     document.getElementById('out-dni').textContent = dni || '—';
@@ -732,7 +737,9 @@
     const totalSena = precioBase * 0.10;
     document.getElementById('out-sena').textContent = formatValue(totalSena, currCirugia);
 
-    const fv = addMonths(hoy, meses);
+    let fv;
+    if(/d$/.test(mesesVal)){ fv = new Date(hoy.getTime()); fv.setDate(fv.getDate() + parseInt(mesesVal)); }
+    else { fv = addMonths(hoy, parseInt(mesesVal) || 1); }
     document.getElementById('out-validez').textContent = pad(fv.getDate()) + '/' + pad(fv.getMonth()+1) + '/' + fv.getFullYear();
   }
 
@@ -763,6 +770,7 @@
     if(g('base')!==''){ set('inp-precio', fmtStr(num(g('base')).replace('.',','))); }
     if(g('prot')!==''){ set('inp-protesis', fmtStr(num(g('prot')).replace('.',','))); document.getElementById('currency-protesis').value='USD'; }
     set('inp-tipo-protesis', g('tprot'));
+    (function(){ var v=g('val').toLowerCase(); if(['15d','30d','45d','2','3','4','5','6'].indexOf(v)>=0){ document.getElementById('inp-meses').value=v; } })();
     if(g('tr')!=='' || g('mx')!==''){ FIJOS = { tr: g('tr'), mx: g('mx') }; }
   })();
 
